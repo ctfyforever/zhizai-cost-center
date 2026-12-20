@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
@@ -158,13 +159,33 @@
   .foot{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.7}
   .apply-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+
+/* login editor */
+.gh-panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:18px}
+.gh-panel h2{margin:0 0 8px;font-size:18px}
+.gh-panel .gh-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.gh-panel input[type=password],.gh-panel input[type=text],.gh-panel input[type=date],.gh-panel select,.gh-panel textarea{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:inherit;font:inherit;min-height:40px}
+.gh-panel input[type=password]{flex:1;min-width:220px}
+.gh-panel textarea{width:100%;min-height:90px}
+.gh-panel button{padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--brand,#0c6b5e);color:#fff;font:inherit;font-weight:600;cursor:pointer;min-height:40px}
+.gh-panel button.secondary{background:transparent;color:inherit}
+.gh-panel button:disabled{opacity:.45;cursor:not-allowed}
+.gh-panel .gh-msg{font-size:13.5px;margin:6px 0;white-space:pre-wrap}
+.gh-panel .gh-err{color:var(--red,#b42318);font-weight:600}
+.gh-panel .gh-ok{color:var(--green,#137547);font-weight:600}
+.gh-panel details{font-size:13.5px;color:var(--muted);margin:8px 0}
+.gh-panel label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.gh-panel .gh-grid{display:grid;grid-template-columns:1fr;gap:0 14px}
+@media(min-width:720px){.gh-panel .gh-grid{grid-template-columns:1fr 1fr}}
+.gh-panel fieldset{border:1px solid var(--line);border-radius:10px;margin:14px 0;padding:10px 14px 14px}
+.gh-panel legend{font-weight:700;padding:0 6px}
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <div class="notice">
-    <p><b>共享版</b>　本页所有数字都可调整、实时联动，但<b>不保存、不回写原空间</b>；刷新页面即恢复默认口径。</p>
+    <p><b>共享版</b>　本页所有数字都可调整、实时联动；未登录时调整不保存，刷新恢复默认。协作者可在页尾登录，把当前参数保存为全站默认并同步。</p>
     <button id="resetBtn" type="button">恢复默认</button>
   </div>
 
@@ -381,7 +402,37 @@
     <p class="foot">敏感性只变开机费摊销，红外等模组单价保持当前输入值；大批量询价拿到新阶梯价后，改上方单价再看。</p>
   </section>
 
-  <p class="foot">口径说明：标准版 = 红外热成像单感知，增强版 = 红外 + 睡眠雷达。硬件成本五项：生产成本 + 平台 + 管理 + 备货 + 税（税 = (零售价 − 生产成本) × 税率）；毛利与毛利率均在五项全扣后计算。本页为共享测算版，调整不保存、不回写原空间。</p>
+  <p class="foot">口径说明：标准版 = 红外热成像单感知，增强版 = 红外 + 睡眠雷达。硬件成本五项：生产成本 + 平台 + 管理 + 备货 + 税（税 = (零售价 − 生产成本) × 税率）；毛利与毛利率均在五项全扣后计算。默认参数来自仓库 config.json，协作者登录后可保存为新默认。</p>
+
+<section class="gh-panel" id="ghPanel" aria-label="登录编辑">
+  <h2>登录编辑（协作者）</h2>
+  <p class="gh-msg">未登录时本页只读。仓库协作者可用自己的 GitHub 细粒度令牌登录，页内修改后保存同步回仓库，GitHub Pages 约 1 分钟后生效。</p>
+  <div class="gh-row" id="ghLoginRow">
+    <input type="password" id="ghToken" placeholder="粘贴 GitHub 细粒度令牌（github_pat_…）" autocomplete="off" aria-label="GitHub 令牌">
+    <button type="button" id="ghLoginBtn">登录</button>
+  </div>
+  <div class="gh-row" id="ghUserRow" hidden>
+    <span id="ghUserLabel"></span>
+    <button type="button" class="secondary" id="ghLogoutBtn">退出登录</button>
+  </div>
+  <p class="gh-msg" id="ghMsg" role="status"></p>
+  <details>
+    <summary>令牌怎么生成？安全提示</summary>
+    <ol>
+      <li>登录 GitHub，打开 Settings → Developer settings → Fine-grained tokens → Generate new token。</li>
+      <li>Repository access 只选 <b>ctfyforever/zhizai-cost-center</b> 一个仓库；Permissions 里 Contents 选 <b>Read and write</b>，其余不给。</li>
+      <li>Expiration 设过期时间（如 30–90 天），到期重新生成。</li>
+      <li>令牌只保存在你当前浏览器会话（sessionStorage），关掉标签页即清除；绝不写进代码或仓库，也不要发给任何人。泄露了立刻去 GitHub 撤销该令牌。</li>
+    </ol>
+  </details>
+  
+  <div class="gh-row">
+    <button type="button" data-gh-save id="ghSaveConfig" disabled>保存为默认参数并同步</button>
+    <span>把当前页面全部参数写入仓库 config.json，所有人刷新后按新默认打开。</span>
+  </div>
+
+</section>
+
 </div>
 
 <script>
@@ -677,7 +728,123 @@
     render();
   });
 
+  window.__getCostState = function(){ return state; };
+  window.__costDefaults = DEFAULTS;
   render();
+  fetch("config.json?t=" + Date.now()).then(function(r){
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }).then(function(cfg){
+    Object.keys(DEFAULTS).forEach(function(k){
+      if(typeof cfg[k] === "number" && isFinite(cfg[k])) DEFAULTS[k] = cfg[k];
+    });
+    state = Object.assign({}, DEFAULTS);
+    render();
+  }).catch(function(e){
+    var el=document.getElementById("ghMsg");
+    if(el){ el.textContent="config.json 读取失败（"+e.message+"），已回退内置默认参数。"; el.className="gh-msg gh-err"; }
+  });
+})();
+</script>
+
+<script>
+
+function ghAuth(repo){
+  var KEY = "gh_token_" + repo;
+  var user = null;
+  function token(){ try{ return sessionStorage.getItem(KEY) || ""; }catch(e){ return ""; } }
+  function msg(text, cls){
+    var el = document.getElementById("ghMsg");
+    el.textContent = text || "";
+    el.className = "gh-msg" + (cls ? " " + cls : "");
+  }
+  function headers(){
+    return {"Authorization":"Bearer " + token(), "Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28"};
+  }
+  function refreshUI(){
+    document.getElementById("ghLoginRow").hidden = !!user;
+    document.getElementById("ghUserRow").hidden = !user;
+    if(user) document.getElementById("ghUserLabel").textContent = "已登录：" + user + "（令牌仅存本会话）";
+    document.querySelectorAll("[data-gh-save]").forEach(function(b){ b.disabled = !user; });
+  }
+  async function verify(tok){
+    var r = await fetch("https://api.github.com/user", {headers:{"Authorization":"Bearer " + tok, "Accept":"application/vnd.github+json"}});
+    if(!r.ok) throw new Error("令牌验证失败（HTTP " + r.status + "），请确认令牌未过期、复制完整。");
+    var j = await r.json();
+    return j.login;
+  }
+  async function login(){
+    var tok = document.getElementById("ghToken").value.trim();
+    if(!tok){ msg("请先粘贴令牌。", "gh-err"); return; }
+    msg("正在验证令牌…");
+    try{
+      user = await verify(tok);
+      try{ sessionStorage.setItem(KEY, tok); }catch(e){}
+      document.getElementById("ghToken").value = "";
+      msg("登录成功：" + user + "。现在可以编辑并保存同步。", "gh-ok");
+    }catch(e){ user = null; msg(String(e && e.message || e), "gh-err"); }
+    refreshUI();
+  }
+  function logout(){
+    try{ sessionStorage.removeItem(KEY); }catch(e){}
+    user = null; msg("已退出登录，令牌已从本会话清除。"); refreshUI();
+  }
+  function b64utf8(str){
+    var bytes = new TextEncoder().encode(str), bin = "";
+    for(var i=0;i<bytes.length;i+=8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i+8192));
+    return btoa(bin);
+  }
+  async function saveFile(path, obj, what){
+    if(!user || !token()){ msg("未登录：请先用 GitHub 令牌登录再保存。", "gh-err"); return false; }
+    var url = "https://api.github.com/repos/ctfyforever/" + repo + "/contents/" + path;
+    msg("正在保存到 GitHub…");
+    try{
+      var sha = undefined;
+      var g = await fetch(url + "?ref=main&t=" + Date.now(), {headers: headers()});
+      if(g.ok){ sha = (await g.json()).sha; }
+      else if(g.status !== 404){ throw new Error("读取当前文件失败（HTTP " + g.status + "）。"); }
+      var body = {message: what + "（页内编辑 by " + user + "）",
+                  content: b64utf8(JSON.stringify(obj, null, 2) + "\n"), branch: "main"};
+      if(sha) body.sha = sha;
+      var r = await fetch(url, {method:"PUT", headers: Object.assign({"Content-Type":"application/json"}, headers()),
+                                body: JSON.stringify(body)});
+      if(r.status === 409 || r.status === 422){
+        msg("保存冲突：文件刚被别人改过（版本不一致）。请刷新页面拿到最新数据后重试，你本次修改未写入。", "gh-err");
+        return false;
+      }
+      if(!r.ok){
+        var t = ""; try{ t = (await r.json()).message || ""; }catch(e){}
+        throw new Error("保存失败（HTTP " + r.status + "）" + (t ? "：" + t : "") + "。请确认令牌对该仓库有 Contents 读写权限。");
+      }
+      msg("已保存同步到 GitHub。GitHub Pages 约 1 分钟后生效，刷新页面即可看到新版。", "gh-ok");
+      return true;
+    }catch(e){ msg(String(e && e.message || e), "gh-err"); return false; }
+  }
+  document.getElementById("ghLoginBtn").addEventListener("click", login);
+  document.getElementById("ghLogoutBtn").addEventListener("click", logout);
+  document.getElementById("ghToken").addEventListener("keydown", function(e){ if(e.key === "Enter") login(); });
+  refreshUI();
+  if(token()){
+    verify(token()).then(function(loginName){
+      user = loginName; msg("已恢复登录：" + user + "。", "gh-ok"); refreshUI();
+    }).catch(function(){
+      try{ sessionStorage.removeItem(KEY); }catch(e){}
+      msg("会话中的令牌已失效，请重新登录。", "gh-err"); refreshUI();
+    });
+  }
+  return {saveFile: saveFile, msg: msg, user: function(){ return user; }};
+}
+
+(function(){
+  var auth = ghAuth("zhizai-cost-center");
+  document.getElementById("ghSaveConfig").addEventListener("click", async function(){
+    var state = window.__getCostState ? window.__getCostState() : null;
+    var defs = window.__costDefaults || {};
+    if(!state){ auth.msg("参数尚未加载。","gh-err"); return; }
+    var out = {};
+    Object.keys(defs).forEach(function(k){ out[k] = state[k]; });
+    await auth.saveFile("config.json", out, "更新成本默认参数");
+  });
 })();
 </script>
 </body>
