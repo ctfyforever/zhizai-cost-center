@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>智在看护成本空间（共享版）</title>
+<style>
+  :root{
+    --bg:#e9efee; --panel:#fbfcfc; --panel2:#eef4f3; --ink:#16211f; --muted:#5c6d6a;
+    --line:#d3dedb; --teal:#0c6b5e; --teal-soft:#d9ebe7; --amber:#b96a12; --amber-soft:#f6e7d3;
+    --red:#b3402e; --good:#0c6b5e; --shadow:0 10px 28px rgba(18,45,40,.08);
+    --bar-prod:#175e54; --bar-fee:#4d9184; --bar-tax:#c98a2d; --bar-profit:#9db8b2;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1514; --panel:#16201e; --panel2:#1b2926; --ink:#e7efec; --muted:#9db3ad;
+      --line:#2a3b37; --teal:#45bda6; --teal-soft:#1d3530; --amber:#e0a458; --amber-soft:#38291a;
+      --red:#e07a63; --good:#45bda6; --shadow:0 10px 28px rgba(0,0,0,.35);
+      --bar-prod:#2e8a78; --bar-fee:#5fae9d; --bar-tax:#d99c3f; --bar-profit:#57736c;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    font-size:15px; line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 56px}
+  .num{font-variant-numeric:tabular-nums}
+  h1{font-size:26px;margin:0;letter-spacing:.01em}
+  h2{font-size:20px;margin:0}
+  h3{font-size:15px;margin:0 0 10px}
+  p{margin:0}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+
+  .notice{
+    display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;
+    background:var(--amber-soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:16px;
+  }
+  .notice b{color:var(--amber)}
+  button{
+    font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    border-radius:9px;padding:8px 14px;min-height:36px;
+  }
+  button:hover{border-color:var(--teal)}
+  button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+  @media (prefers-color-scheme:dark){button.primary{color:#0d1514;font-weight:600}}
+
+  .head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+  .anchors{display:flex;gap:8px;flex-wrap:wrap}
+  .anchors a{
+    color:var(--teal);text-decoration:none;border:1px solid var(--line);background:var(--panel);
+    padding:7px 12px;border-radius:999px;font-size:13px;display:inline-flex;align-items:center;min-height:36px;
+  }
+
+  .versions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+  .vcard{
+    background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;
+    box-shadow:var(--shadow);cursor:pointer;text-align:left;width:100%;
+  }
+  .vcard.active{border-color:var(--teal)}
+  .vcard .tag{font-size:12px;color:var(--muted);letter-spacing:.06em}
+  .vcard .name{font-size:18px;font-weight:700;margin:2px 0 10px}
+  .vcard .name .sel{font-size:12px;color:var(--teal);font-weight:600;margin-left:8px}
+  .vgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+  .vgrid .k{font-size:12px;color:var(--muted)}
+  .vgrid .v{font-size:19px;font-weight:700}
+  .vgrid .v small{font-size:12px;font-weight:400;color:var(--muted)}
+
+  section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
+  .sec-head{display:flex;gap:12px;align-items:baseline;margin-bottom:6px;flex-wrap:wrap}
+  .sec-no{
+    background:var(--teal);color:#fff;font-weight:700;border-radius:8px;width:28px;height:28px;
+    display:inline-flex;align-items:center;justify-content:center;flex:none;align-self:center;
+  }
+  @media (prefers-color-scheme:dark){.sec-no{color:#0d1514}}
+  .sec-sub{color:var(--muted);font-size:13.5px;margin-bottom:16px}
+
+  .cols{display:grid;grid-template-columns:1.05fr .95fr;gap:22px}
+  .cols-even{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  @media (max-width:860px){
+    .versions,.cols,.cols-even{grid-template-columns:1fr}
+    .vgrid{grid-template-columns:repeat(3,1fr)}
+    section{padding:16px 14px}
+    h1{font-size:22px}
+  }
+  @media (max-width:460px){.vgrid{grid-template-columns:1fr 1fr}}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+  th:first-child,td:first-child{text-align:left}
+  thead th{color:var(--muted);font-weight:600;font-size:12.5px;border-bottom:1.5px solid var(--line)}
+  tr.sub td{font-weight:700;background:var(--panel2)}
+  tr.total td{font-weight:800;font-size:15.5px;border-top:2px solid var(--teal);border-bottom:none}
+  tr.hl td{background:var(--teal-soft);font-weight:700}
+  .neg{color:var(--red)}
+  .pos{color:var(--good)}
+
+  input[type=number]{
+    font:inherit;font-variant-numeric:tabular-nums;width:96px;max-width:100%;
+    padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink);
+    text-align:right;min-height:36px;
+  }
+  input[type=number]:focus{outline:2px solid var(--teal);outline-offset:1px}
+  input[type=range]{width:100%;accent-color:var(--teal);min-height:36px;margin:0}
+
+  .ctl{margin-bottom:14px}
+  .ctl-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:2px}
+  .ctl-row label{font-weight:600;font-size:14px}
+  .ctl .hint{font-size:12.5px;color:var(--muted)}
+  .inline-num{display:flex;align-items:center;gap:6px}
+  .inline-num input{width:86px}
+  .unit{color:var(--muted);font-size:13px}
+
+  .formula{
+    background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+    font-size:14.5px;margin-bottom:16px;line-height:1.7;
+  }
+  .formula b{color:var(--teal)}
+
+  .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+  @media (max-width:860px){.rules{grid-template-columns:1fr}}
+  .rule{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .rule .k{font-size:12.5px;color:var(--muted);margin-bottom:4px}
+  .rule .f{font-weight:700;font-size:15px}
+  .rule .d{font-size:13px;color:var(--muted);margin-top:4px}
+
+  .rates{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  @media (max-width:860px){.rates{grid-template-columns:1fr 1fr}}
+  .rate{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .rate label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+  .rate .inline-num input{width:72px}
+
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1.5px solid var(--teal);border-radius:12px;overflow:hidden;margin-bottom:18px}
+  .seg button{border:none;border-radius:0;padding:12px 10px;font-weight:700;background:var(--panel);min-height:48px}
+  .seg button.active{background:var(--teal);color:#fff}
+  @media (prefers-color-scheme:dark){.seg button.active{color:#0d1514}}
+  .seg button small{display:block;font-weight:400;font-size:12px;opacity:.85}
+
+  .bar{display:flex;height:26px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:8px 0 12px}
+  .bar div{height:100%;min-width:0;transition:width .25s}
+  .legend{display:grid;grid-template-columns:1fr auto auto;gap:4px 14px;font-size:13.5px}
+  .legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
+  .legend .amt{text-align:right;font-variant-numeric:tabular-nums}
+  .legend .pct{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;width:52px}
+
+  .lever{margin-bottom:12px}
+  .lever .lr{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:4px}
+  .lever .track{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden}
+  .lever .fill{height:100%;background:var(--teal);border-radius:6px;transition:width .25s}
+
+  .callout{background:var(--teal-soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14.5px;margin-top:14px}
+  .foot{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.7}
+  .apply-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="notice">
+    <p><b>共享版</b>　本页所有数字都可调整、实时联动，但<b>不保存、不回写原空间</b>；刷新页面即恢复默认口径。</p>
+    <button id="resetBtn" type="button">恢复默认</button>
+  </div>
+
+  <div class="head">
+    <div>
+      <h1>智在看护 · 成本空间</h1>
+      <p class="muted small">默认口径：<span class="num" data-out="qtyLabel">3,000</span> 台 · 标准版不带雷达 / 增强版带雷达 · 单位：元/台</p>
+    </div>
+    <nav class="anchors">
+      <a href="#s1">1 硬件生产成本</a>
+      <a href="#s2">2 零售价与大规则</a>
+      <a href="#s3">3 成本↔零售调配</a>
+    </nav>
+  </div>
+
+  <div class="versions" id="versionCards"></div>
+
+  <!-- 1 -->
+  <section id="s1">
+    <div class="sec-head"><span class="sec-no">1</span><h2>硬件生产成本</h2></div>
+    <p class="sec-sub">明细单价可直接改；开机费按台数摊销。500 台时增强版 898.94、标准版 773.94；3,000 台时增强版 882.27、标准版 757.27。</p>
+
+    <div class="cols">
+      <div>
+        <h3>生产成本明细</h3>
+        <table>
+          <thead><tr><th>项目</th><th>单价（元）</th></tr></thead>
+          <tbody id="detailBody"></tbody>
+        </table>
+        <p class="foot">红外模组 400 元为 500 台阶梯价（200 台时约 450 元），台数变化时请按实际询价改单价；本页不自动切换阶梯价。</p>
+      </div>
+
+      <div>
+        <div class="ctl">
+          <div class="ctl-row">
+            <label for="qtyRange">生产台数</label>
+            <span class="inline-num"><input type="number" data-key="qty" min="50" step="50"><span class="unit">台</span></span>
+          </div>
+          <input type="range" id="qtyRange" data-key="qty" min="200" max="10000" step="100">
+          <p class="hint">开机费摊销 = 每批次开机费 ÷ 台数，当前 <span class="num" data-out="amort">3.33</span> 元/台</p>
+        </div>
+        <div class="ctl">
+          <div class="ctl-row">
+            <label>每批次固定开机费</label>
+            <span class="inline-num"><input type="number" data-key="openingFee" min="0" step="500"><span class="unit">元</span></span>
+          </div>
+        </div>
+
+        <h3 style="margin-top:20px">硬件成本（五项全扣）</h3>
+        <div class="formula">
+          硬件成本 = 硬件生产成本 + 公司平台成本（生产成本×<span class="num" data-out="platformRate">5</span>%）
+          + 管理成本（生产成本×<span class="num" data-out="mgmtRate">5</span>%）
+          + 整机备货成本（生产成本×<span class="num" data-out="stockRate">5</span>%）
+          + <b>税（(硬件零售价 − 硬件生产成本) × <span class="num" data-out="taxRate">15</span>%）</b>
+        </div>
+        <table>
+          <thead><tr><th>项目</th><th>标准版</th><th>增强版</th></tr></thead>
+          <tbody id="hwBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 style="margin-top:22px">零售价扣减瀑布 · <span data-out="selName">增强版（带雷达）</span></h3>
+    <p class="small muted">毛利 = 售价 − 硬件成本，平台 / 管理 / 备货 / 税全部扣除后才是毛利。点上方版本卡或第 3 块开关切换版本。</p>
+    <div class="bar" id="wfBar" role="img" aria-label="零售价构成条"></div>
+    <div class="legend" id="wfLegend"></div>
+  </section>
+
+  <!-- 2 -->
+  <section id="s2">
+    <div class="sec-head"><span class="sec-no">2</span><h2>硬件零售价及大计算规则</h2></div>
+    <p class="sec-sub">零售价可调，税额随零售价实时联动；税按零售价计，折扣成交时不随折扣下调。</p>
+
+    <div class="cols-even">
+      <div class="ctl">
+        <div class="ctl-row">
+          <label>标准版零售价（不带雷达）</label>
+          <span class="inline-num"><input type="number" data-key="retailStd" min="0" step="50"><span class="unit">元</span></span>
+        </div>
+        <input type="range" data-key="retailStd" min="800" max="3000" step="50" aria-label="标准版零售价滑杆">
+      </div>
+      <div class="ctl">
+        <div class="ctl-row">
+          <label>增强版零售价（带雷达）</label>
+          <span class="inline-num"><input type="number" data-key="retailEnh" min="0" step="50"><span class="unit">元</span></span>
+        </div>
+        <input type="range" data-key="retailEnh" min="800" max="3200" step="50" aria-label="增强版零售价滑杆">
+      </div>
+    </div>
+
+    <div class="rates">
+      <div class="rate"><label>公司平台成本率</label><span class="inline-num"><input type="number" data-key="platformRate" min="0" step="0.5"><span class="unit">% · 按生产成本</span></span></div>
+      <div class="rate"><label>管理成本率</label><span class="inline-num"><input type="number" data-key="mgmtRate" min="0" step="0.5"><span class="unit">% · 按生产成本</span></span></div>
+      <div class="rate"><label>整机备货成本率</label><span class="inline-num"><input type="number" data-key="stockRate" min="0" step="0.5"><span class="unit">% · 按生产成本</span></span></div>
+      <div class="rate"><label>税率</label><span class="inline-num"><input type="number" data-key="taxRate" min="0" step="0.5"><span class="unit">% · 按零售−生产</span></span></div>
+    </div>
+
+    <div class="rules">
+      <div class="rule">
+        <div class="k">大规则一 · 零售价</div>
+        <div class="f">由目标毛利率反推，向上取整到百元</div>
+        <div class="d">毛利率 = (零售价 − 硬件成本) ÷ 零售价，五项全扣。目标 <span class="num" data-out="targetMargin">45</span>% 时规则价：标准版 <b class="num" data-out="ruleStd">1,900</b>、增强版 <b class="num" data-out="ruleEnh">2,300</b>。</div>
+      </div>
+      <div class="rule">
+        <div class="k">大规则二 · 折扣价</div>
+        <div class="f">折扣价 = 零售价 × 折扣率</div>
+        <div class="d">当前折扣率 <span class="num" data-out="discountRate">78</span>%：标准版 <b class="num" data-out="discStd">1,092</b>、增强版 <b class="num" data-out="discEnh">1,326</b>。</div>
+      </div>
+      <div class="rule">
+        <div class="k">大规则三 · 月租</div>
+        <div class="f">月租 = 价格 ÷ 回本月数</div>
+        <div class="d">当前回本 <span class="num" data-out="payback">24</span> 个月：零售月租标准版 <b class="num" data-out="rentStd">58.33</b>、增强版 <b class="num" data-out="rentEnh">70.83</b> 元/月。</div>
+      </div>
+    </div>
+
+    <div class="cols-even">
+      <div class="ctl">
+        <div class="ctl-row"><label>目标毛利率</label><span class="inline-num"><input type="number" data-key="targetMargin" min="0" max="80" step="1"><span class="unit">%</span></span></div>
+        <input type="range" data-key="targetMargin" min="10" max="70" step="1" aria-label="目标毛利率滑杆">
+      </div>
+      <div class="ctl">
+        <div class="ctl-row"><label>折扣率</label><span class="inline-num"><input type="number" data-key="discountRate" min="30" max="100" step="1"><span class="unit">%</span></span></div>
+        <input type="range" data-key="discountRate" min="50" max="100" step="1" aria-label="折扣率滑杆">
+      </div>
+      <div class="ctl">
+        <div class="ctl-row"><label>回本月数</label><span class="inline-num"><input type="number" data-key="payback" min="1" step="1"><span class="unit">个月</span></span></div>
+        <input type="range" data-key="payback" min="6" max="48" step="1" aria-label="回本月数滑杆">
+      </div>
+      <div class="apply-row" style="align-items:flex-start;margin-top:2px">
+        <button type="button" id="applyStd">规则价写入标准版零售价</button>
+        <button type="button" id="applyEnh">规则价写入增强版零售价</button>
+      </div>
+    </div>
+
+    <table>
+      <thead><tr><th>报价测算</th><th>标准版</th><th>增强版</th></tr></thead>
+      <tbody id="quoteBody"></tbody>
+    </table>
+  </section>
+
+  <!-- 3 -->
+  <section id="s3">
+    <div class="sec-head"><span class="sec-no">3</span><h2>硬件生产成本与零售价调配</h2></div>
+    <p class="sec-sub">带不带雷达是差价最大的一项：先选版本，再拖滑杆看成本、零售价、折扣价、月租、毛利全链怎么动。</p>
+
+    <div class="seg" role="group" aria-label="带不带雷达">
+      <button type="button" id="segStd">不带雷达 · 标准版<small>红外热成像单感知</small></button>
+      <button type="button" id="segEnh">带雷达 · 增强版<small>红外热成像 + 睡眠雷达</small></button>
+    </div>
+
+    <div class="cols">
+      <div>
+        <div class="ctl">
+          <div class="ctl-row"><label>睡眠雷达模组价</label><span class="inline-num"><input type="number" data-key="radar" min="0" step="5"><span class="unit">元/台</span></span></div>
+          <input type="range" data-key="radar" min="0" max="300" step="5" aria-label="雷达模组价滑杆">
+        </div>
+        <div class="ctl">
+          <div class="ctl-row"><label>红外模组价</label><span class="inline-num"><input type="number" data-key="infrared" min="0" step="10"><span class="unit">元/台</span></span></div>
+          <input type="range" data-key="infrared" min="150" max="600" step="10" aria-label="红外模组价滑杆">
+          <p class="hint">整机最大成本项，议价杠杆最大。</p>
+        </div>
+        <div class="ctl">
+          <div class="ctl-row"><label>生产台数</label><span class="inline-num"><input type="number" data-key="qty" min="50" step="50"><span class="unit">台</span></span></div>
+          <input type="range" data-key="qty" min="200" max="10000" step="100" aria-label="生产台数滑杆">
+        </div>
+        <div class="ctl">
+          <div class="ctl-row"><label><span data-out="selShort">增强版</span>零售价</label><span class="inline-num"><input type="number" id="selRetailNum" step="50"><span class="unit">元</span></span></div>
+          <input type="range" id="selRetailRange" min="800" max="3200" step="50" aria-label="当前版本零售价滑杆">
+        </div>
+        <div class="ctl">
+          <div class="ctl-row"><label>目标毛利率</label><span class="inline-num"><input type="number" data-key="targetMargin" min="0" max="80" step="1"><span class="unit">%</span></span></div>
+          <input type="range" data-key="targetMargin" min="10" max="70" step="1" aria-label="目标毛利率滑杆">
+        </div>
+        <div class="ctl">
+          <div class="ctl-row"><label>折扣率 / 回本月数</label>
+            <span class="inline-num"><input type="number" data-key="discountRate" min="30" max="100" step="1" aria-label="折扣率"><span class="unit">%</span>
+            <input type="number" data-key="payback" min="1" step="1" aria-label="回本月数"><span class="unit">月</span></span></div>
+          <input type="range" data-key="discountRate" min="50" max="100" step="1" aria-label="折扣率滑杆">
+        </div>
+      </div>
+
+      <div>
+        <h3>带 / 不带雷达差价面板</h3>
+        <table>
+          <thead><tr><th>项目</th><th>标准版</th><th>增强版</th><th>差价</th></tr></thead>
+          <tbody id="diffBody"></tbody>
+        </table>
+        <div class="callout" id="diffNote"></div>
+      </div>
+    </div>
+
+    <div class="cols-even" style="margin-top:24px">
+      <div>
+        <h3>目标零售价反推（<span data-out="selShort">增强版</span>）</h3>
+        <div class="ctl">
+          <div class="ctl-row"><label>目标零售价</label><span class="inline-num"><input type="number" data-key="targetRetail" min="0" step="50"><span class="unit">元</span></span></div>
+          <input type="range" data-key="targetRetail" min="800" max="3200" step="50" aria-label="目标零售价滑杆">
+          <p class="hint">在目标毛利率 <span class="num" data-out="targetMargin">45</span>% 下反推生产成本上限。</p>
+        </div>
+        <table><tbody id="reverseBody"></tbody></table>
+      </div>
+      <div>
+        <h3>降本杠杆（对单台毛利的影响）</h3>
+        <div id="levers"></div>
+        <p class="foot">生产成本每降 1 元，硬件成本同步降约 <span class="num" data-out="factor">1.00</span> 元（平台/管理/备货随降、税随升，净效应按当前费率计）。</p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:24px">台数敏感性（<span data-out="selShort">增强版</span>，零售价不变）</h3>
+    <table>
+      <thead><tr><th>台数</th><th>开机费摊销</th><th>生产成本</th><th>硬件成本</th><th>毛利</th><th>毛利率</th></tr></thead>
+      <tbody id="sensBody"></tbody>
+    </table>
+    <p class="foot">敏感性只变开机费摊销，红外等模组单价保持当前输入值；大批量询价拿到新阶梯价后，改上方单价再看。</p>
+  </section>
+
+  <p class="foot">口径说明：标准版 = 红外热成像单感知，增强版 = 红外 + 睡眠雷达。硬件成本五项：生产成本 + 平台 + 管理 + 备货 + 税（税 = (零售价 − 生产成本) × 税率）；毛利与毛利率均在五项全扣后计算。本页为共享测算版，调整不保存、不回写原空间。</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var DEFAULTS = {
+    qty:3000, openingFee:10000,
+    mainBoard:78.98, irBoard:27.01, fpc:4.24, accessories:44.90,
+    screws:20, assembly:65, loss:3, freight:5,
+    infrared:400, radar:125, lens:31, shell:74.8,
+    retailStd:1400, retailEnh:1700,
+    platformRate:5, mgmtRate:5, stockRate:5, taxRate:15,
+    targetMargin:45, discountRate:78, payback:24, targetRetail:1600
+  };
+  var DETAIL_A = [
+    ["mainBoard","主板 PCBA"],["irBoard","红外板 PCBA"],["fpc","FPC 板 PCBA"],
+    ["accessories","配件"],["screws","螺丝钉辅料"],["assembly","组装 + 测试"],
+    ["loss","损耗"],["freight","运费"]
+  ];
+  var state = Object.assign({}, DEFAULTS);
+  var selected = "enh";
+
+  function $(s){return document.querySelector(s);}
+  function $all(s){return Array.prototype.slice.call(document.querySelectorAll(s));}
+  function fmt(n,d){
+    if(!isFinite(n)) return "—";
+    return n.toLocaleString("zh-CN",{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+  function money(n){return fmt(n,2);}
+  function money0(n){return fmt(Math.round(n),0);}
+  function pct(n){return isFinite(n)?fmt(n*100,1)+"%":"—";}
+
+  function calc(){
+    // 原表小计 A 为 248.14，明细单价相加 248.13，差 0.01 为原表舍入，单列一行对齐保存口径
+    var subA = DETAIL_A.reduce(function(s,kv){return s + state[kv[0]];},0) + 0.01;
+    var amort = state.qty>0 ? state.openingFee/state.qty : 0;
+    var base = subA + state.infrared + state.lens + state.shell + amort;
+    var prod = {std:base, enh:base + state.radar};
+    var retail = {std:state.retailStd, enh:state.retailEnh};
+    var feeRate = (state.platformRate + state.mgmtRate + state.stockRate)/100;
+    var taxRate = state.taxRate/100;
+    var out = {subA:subA, amort:amort, prod:prod, retail:retail, feeRate:feeRate, taxRate:taxRate, v:{}};
+    ["std","enh"].forEach(function(k){
+      var p = prod[k], r = retail[k];
+      var platform = p*state.platformRate/100;
+      var mgmt = p*state.mgmtRate/100;
+      var stock = p*state.stockRate/100;
+      var tax = (r-p)*taxRate;
+      var hw = p + platform + mgmt + stock + tax;
+      var profit = r - hw;
+      var disc = r*state.discountRate/100;
+      var t = state.targetMargin/100;
+      var denom = (1-taxRate) - t;
+      var ruleRaw = denom>0 ? p*(1+feeRate-taxRate)/denom : NaN;
+      var rule = isFinite(ruleRaw) ? Math.ceil(ruleRaw/100)*100 : NaN;
+      out.v[k] = {
+        prod:p, retail:r, platform:platform, mgmt:mgmt, stock:stock, tax:tax, hw:hw,
+        profit:profit, margin:r>0?profit/r:NaN,
+        disc:disc, discProfit:disc-hw, discMargin:disc>0?(disc-hw)/disc:NaN,
+        rent:state.payback>0?r/state.payback:NaN,
+        discRent:state.payback>0?disc/state.payback:NaN,
+        ruleRaw:ruleRaw, rule:rule
+      };
+    });
+    return out;
+  }
+
+  function row(label, a, b, cls){
+    return "<tr"+(cls?' class="'+cls+'"':"")+"><td>"+label+"</td><td class='num'>"+a+"</td><td class='num'>"+b+"</td></tr>";
+  }
+
+  function render(){
+    var c = calc(), s = c.v.std, e = c.v.enh, sel = c.v[selected];
+    var selName = selected==="enh" ? "增强版（带雷达）" : "标准版（不带雷达）";
+    var selShort = selected==="enh" ? "增强版" : "标准版";
+
+    // sync inputs (skip the one being typed in)
+    $all("[data-key]").forEach(function(el){
+      if(document.activeElement===el) return;
+      el.value = state[el.getAttribute("data-key")];
+    });
+    var selKey = selected==="enh" ? "retailEnh" : "retailStd";
+    if(document.activeElement!==$("#selRetailNum")) $("#selRetailNum").value = state[selKey];
+    if(document.activeElement!==$("#selRetailRange")) $("#selRetailRange").value = state[selKey];
+
+    var outs = {
+      qtyLabel: fmt(state.qty,0), amort: money(c.amort),
+      platformRate: state.platformRate, mgmtRate: state.mgmtRate,
+      stockRate: state.stockRate, taxRate: state.taxRate,
+      targetMargin: state.targetMargin, discountRate: state.discountRate, payback: state.payback,
+      ruleStd: money0(s.rule), ruleEnh: money0(e.rule),
+      discStd: money0(s.disc), discEnh: money0(e.disc),
+      rentStd: money(s.rent), rentEnh: money(e.rent),
+      selName: selName, selShort: selShort,
+      factor: fmt(1 + c.feeRate - c.taxRate, 2)
+    };
+    $all("[data-out]").forEach(function(el){
+      var k = el.getAttribute("data-out");
+      if(k in outs) el.textContent = outs[k];
+    });
+
+    // version cards
+    function card(k, tag, name, v){
+      return "<button type='button' class='vcard"+(selected===k?" active":"")+"' data-ver='"+k+"'>"
+        +"<div class='tag'>"+tag+"</div>"
+        +"<div class='name'>"+name+(selected===k?"<span class='sel'>当前调配版本</span>":"")+"</div>"
+        +"<div class='vgrid'>"
+        +"<div><div class='k'>生产成本</div><div class='v num'>"+money(v.prod)+"</div></div>"
+        +"<div><div class='k'>硬件成本（五项）</div><div class='v num'>"+money(v.hw)+"</div></div>"
+        +"<div><div class='k'>零售价</div><div class='v num'>"+money0(v.retail)+"</div></div>"
+        +"<div><div class='k'>毛利</div><div class='v num'>"+money(v.profit)+"</div></div>"
+        +"<div><div class='k'>毛利率（全扣）</div><div class='v num'>"+pct(v.margin)+"</div></div>"
+        +"<div><div class='k'>折扣价 / 月租</div><div class='v num'>"+money0(v.disc)+" <small>/ "+money(v.rent)+"月</small></div></div>"
+        +"</div></button>";
+    }
+    $("#versionCards").innerHTML =
+      card("std","不带雷达 · 红外单感知","标准版",s) +
+      card("enh","带雷达 · 红外 + 睡眠雷达","增强版",e);
+    $all("[data-ver]").forEach(function(el){
+      el.addEventListener("click",function(){ selected = el.getAttribute("data-ver"); render(); });
+    });
+    $("#segStd").className = selected==="std" ? "active" : "";
+    $("#segEnh").className = selected==="enh" ? "active" : "";
+
+    // detail table
+    var html = "";
+    DETAIL_A.forEach(function(kv){
+      html += "<tr><td>"+kv[1]+"</td><td><input type='number' step='0.01' min='0' data-key='"+kv[0]+"' value='"+state[kv[0]]+"' aria-label='"+kv[1]+"单价'></td></tr>";
+    });
+    html += "<tr><td class='muted'>舍入调整（原表口径）</td><td class='num muted'>0.01</td></tr>";
+    html += "<tr class='sub'><td>小计 A</td><td class='num'>"+money(c.subA)+"</td></tr>";
+    html += "<tr><td>红外模组</td><td><input type='number' step='1' min='0' data-key='infrared' value='"+state.infrared+"' aria-label='红外模组单价'></td></tr>";
+    html += "<tr><td>睡眠雷达模组（仅增强版）</td><td><input type='number' step='1' min='0' data-key='radar' value='"+state.radar+"' aria-label='睡眠雷达模组单价'></td></tr>";
+    html += "<tr><td>红外镜片</td><td><input type='number' step='0.5' min='0' data-key='lens' value='"+state.lens+"' aria-label='红外镜片单价'></td></tr>";
+    html += "<tr><td>塑胶外壳</td><td><input type='number' step='0.1' min='0' data-key='shell' value='"+state.shell+"' aria-label='塑胶外壳单价'></td></tr>";
+    html += "<tr><td>开机费摊销（"+fmt(state.qty,0)+" 台）</td><td class='num'>"+money(c.amort)+"</td></tr>";
+    html += "<tr class='total'><td>生产成本 · 标准版</td><td class='num'>"+money(s.prod)+"</td></tr>";
+    html += "<tr class='total'><td>生产成本 · 增强版</td><td class='num'>"+money(e.prod)+"</td></tr>";
+    $("#detailBody").innerHTML = html;
+    bindInputs($("#detailBody"));
+
+    // hardware cost table
+    $("#hwBody").innerHTML =
+      row("硬件生产成本", money(s.prod), money(e.prod)) +
+      row("公司平台成本（"+state.platformRate+"%）", money(s.platform), money(e.platform)) +
+      row("管理成本（"+state.mgmtRate+"%）", money(s.mgmt), money(e.mgmt)) +
+      row("整机备货成本（"+state.stockRate+"%）", money(s.stock), money(e.stock)) +
+      row("税（(零售−生产)×"+state.taxRate+"%）", money(s.tax), money(e.tax)) +
+      row("硬件成本合计", money(s.hw), money(e.hw), "total") +
+      row("零售价", money0(s.retail), money0(e.retail)) +
+      row("毛利（零售 − 硬件成本）", money(s.profit), money(e.profit), "hl") +
+      row("毛利率（五项全扣）", pct(s.margin), pct(e.margin), "hl");
+
+    // waterfall
+    var fees = sel.platform + sel.mgmt + sel.stock;
+    var segs = [
+      ["生产成本", sel.prod, "var(--bar-prod)"],
+      ["平台+管理+备货", fees, "var(--bar-fee)"],
+      ["税", sel.tax, "var(--bar-tax)"],
+      ["毛利", sel.profit, "var(--bar-profit)"]
+    ];
+    $("#wfBar").innerHTML = segs.map(function(g){
+      var w = sel.retail>0 ? Math.max(0,g[1]/sel.retail*100) : 0;
+      return "<div style='width:"+w+"%;background:"+g[2]+"'></div>";
+    }).join("");
+    var legend = segs.map(function(g){
+      return "<div><span class='dot' style='background:"+g[2]+"'></span>"+g[0]+"</div>"
+        +"<div class='amt'>"+money(g[1])+"</div>"
+        +"<div class='pct'>"+(sel.retail>0?pct(g[1]/sel.retail):"—")+"</div>";
+    }).join("");
+    legend += "<div><b>零售价</b>　"+money0(sel.retail)+" − 生产 "+money(sel.prod)
+      +" − 平台 "+money(sel.platform)+" − 管理 "+money(sel.mgmt)+" − 备货 "+money(sel.stock)
+      +" − 税 "+money(sel.tax)+" = <b>毛利 "+money(sel.profit)+"（"+pct(sel.margin)+"）</b></div><div></div><div></div>";
+    $("#wfLegend").innerHTML = legend;
+
+    // quote table
+    $("#quoteBody").innerHTML =
+      row("当前零售价", money0(s.retail), money0(e.retail)) +
+      row("硬件成本（五项）", money(s.hw), money(e.hw)) +
+      row("零售毛利 / 毛利率", money(s.profit)+" / "+pct(s.margin), money(e.profit)+" / "+pct(e.margin), "hl") +
+      row("规则零售价（目标 "+state.targetMargin+"%）", money0(s.rule), money0(e.rule)) +
+      row("当前零售价距规则价", money0(s.retail-s.rule), money0(e.retail-e.rule)) +
+      row("折扣价（×"+state.discountRate+"%）", money0(s.disc), money0(e.disc)) +
+      row("折扣毛利 / 毛利率", money(s.discProfit)+" / "+pct(s.discMargin), money(e.discProfit)+" / "+pct(e.discMargin)) +
+      row("零售月租（÷"+state.payback+"月）", money(s.rent), money(e.rent)) +
+      row("折扣月租（÷"+state.payback+"月）", money(s.discRent), money(e.discRent));
+
+    // diff panel
+    function drow(label, a, b, d, cls){
+      return "<tr"+(cls?' class="'+cls+'"':"")+"><td>"+label+"</td><td class='num'>"+a+"</td><td class='num'>"+b+"</td><td class='num'>"+d+"</td></tr>";
+    }
+    function signed(n,d){ return (n>=0?"+":"−") + fmt(Math.abs(n), d==null?2:d); }
+    $("#diffBody").innerHTML =
+      drow("雷达模组", "0", money(state.radar), signed(state.radar)) +
+      drow("生产成本", money(s.prod), money(e.prod), signed(e.prod-s.prod)) +
+      drow("硬件成本（五项）", money(s.hw), money(e.hw), signed(e.hw-s.hw)) +
+      drow("当前零售价", money0(s.retail), money0(e.retail), signed(e.retail-s.retail,0)) +
+      drow("规则零售价（目标 "+state.targetMargin+"%）", money0(s.rule), money0(e.rule), signed(e.rule-s.rule,0)) +
+      drow("折扣价", money0(s.disc), money0(e.disc), signed(e.disc-s.disc,0)) +
+      drow("零售月租", money(s.rent), money(e.rent), signed(e.rent-s.rent)) +
+      drow("毛利 / 毛利率", money(s.profit)+" / "+pct(s.margin), money(e.profit)+" / "+pct(e.margin),
+           signed(e.profit-s.profit)+" / "+signed((e.margin-s.margin)*100,1)+"pt", "hl");
+    var amp = state.radar>0 && isFinite(e.rule-s.rule) ? (e.rule-s.rule)/state.radar : NaN;
+    $("#diffNote").innerHTML =
+      "雷达模组 <b class='num'>"+money(state.radar)+"</b> 元/台，占增强版生产成本 <b class='num'>"
+      +(e.prod>0?pct(state.radar/e.prod):"—")+"</b>；经目标毛利率规则放大，规则零售价差 <b class='num'>"
+      +signed(e.rule-s.rule,0)+"</b> 元（约 "+(isFinite(amp)?fmt(amp,1):"—")+" 倍）。当前零售价差 <b class='num'>"
+      +signed(e.retail-s.retail,0)+"</b> 元"
+      +((e.retail-s.retail) < (e.rule-s.rule) ? "，小于规则价差——增强版定价没有把雷达成本按毛利规则足额传导。" : "，已覆盖规则价差。");
+
+    // reverse
+    var t = state.targetMargin/100, R = state.targetRetail;
+    var factor = 1 + c.feeRate - c.taxRate;
+    var denom = (1-c.taxRate) - t;
+    var pMax = denom>0 && factor!==0 ? R*denom/factor : NaN;
+    var need = isFinite(pMax) ? sel.prod - pMax : NaN;
+    $("#reverseBody").innerHTML =
+      row("当前生产成本", money(sel.prod), "", "") .replace("<td class='num'></td>","") +
+      row("目标零售价下生产成本上限", isFinite(pMax)?money(pMax):"—", "", "").replace("<td class='num'></td>","") +
+      "<tr class='hl'><td>"+(need>0?"须降本":"成本余量")+"</td><td class='num "+(need>0?"neg":"pos")+"'>"
+      +(isFinite(need)?money(Math.abs(need)):"—")+"</td></tr>" +
+      row("该零售价下硬件成本上限", money(R*(1-t)), "", "").replace("<td class='num'></td>","") +
+      row("按当前成本在该价的毛利率", (function(){
+        var hw = sel.prod*factor + c.taxRate*R;
+        return R>0?pct((R-hw)/R):"—";
+      })(), "", "").replace("<td class='num'></td>","");
+
+    // levers
+    var levers = [
+      ["红外模组降 10%（"+money(state.infrared*0.1)+" 元）", state.infrared*0.1*factor],
+      ["雷达模组降 10%（"+money(state.radar*0.1)+" 元）", selected==="enh" ? state.radar*0.1*factor : 0],
+      ["台数翻倍省摊销", (state.qty>0?state.openingFee/state.qty/2:0)*factor],
+      ["零售价涨 100 元（扣税后）", 100*(1-c.taxRate)]
+    ];
+    var maxL = Math.max.apply(null, levers.map(function(l){return l[1];}).concat([1]));
+    $("#levers").innerHTML = levers.map(function(l){
+      return "<div class='lever'><div class='lr'><span>"+l[0]+"</span><b class='num'>+"+money(l[1])+" 元/台</b></div>"
+        +"<div class='track'><div class='fill' style='width:"+(l[1]/maxL*100)+"%'></div></div></div>";
+    }).join("");
+
+    // sensitivity
+    var qtys = [500,1000,3000,5000,10000];
+    $("#sensBody").innerHTML = qtys.map(function(q){
+      var amort = state.openingFee/q;
+      var prod = sel.prod - c.amort + amort;
+      var hw = prod*factor + c.taxRate*sel.retail;
+      var profit = sel.retail - hw;
+      var hl = q===state.qty ? " class='hl'" : "";
+      return "<tr"+hl+"><td class='num'>"+fmt(q,0)+"</td><td class='num'>"+money(amort)
+        +"</td><td class='num'>"+money(prod)+"</td><td class='num'>"+money(hw)
+        +"</td><td class='num'>"+money(profit)+"</td><td class='num'>"
+        +(sel.retail>0?pct(profit/sel.retail):"—")+"</td></tr>";
+    }).join("");
+  }
+
+  function bindInputs(root){
+    root.querySelectorAll("[data-key]").forEach(function(el){
+      if(el.__bound) return;
+      el.__bound = true;
+      el.addEventListener("input", function(){
+        var k = el.getAttribute("data-key");
+        var v = parseFloat(el.value);
+        if(isNaN(v)) return;
+        state[k] = v;
+        render();
+      });
+    });
+  }
+  bindInputs(document);
+
+  function bindSelRetail(el){
+    el.addEventListener("input", function(){
+      var v = parseFloat(el.value);
+      if(isNaN(v)) return;
+      state[selected==="enh" ? "retailEnh" : "retailStd"] = v;
+      render();
+    });
+  }
+  bindSelRetail($("#selRetailNum"));
+  bindSelRetail($("#selRetailRange"));
+
+  $("#segStd").addEventListener("click", function(){ selected="std"; render(); });
+  $("#segEnh").addEventListener("click", function(){ selected="enh"; render(); });
+  $("#applyStd").addEventListener("click", function(){
+    var r = calc().v.std.rule; if(isFinite(r)){ state.retailStd = r; render(); }
+  });
+  $("#applyEnh").addEventListener("click", function(){
+    var r = calc().v.enh.rule; if(isFinite(r)){ state.retailEnh = r; render(); }
+  });
+  $("#resetBtn").addEventListener("click", function(){
+    state = Object.assign({}, DEFAULTS);
+    selected = "enh";
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
